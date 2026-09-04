@@ -217,7 +217,7 @@ export async function executeBrowserCode(args: BrowserExecuteParameters, ctx: Ex
   unsubscribe();
 
   if (snippetError) {
-    throw new Error(`browser_execute snippet threw: ${snippetError.message}`);
+    throw new Error(`browser_execute snippet threw: ${(snippetError as Error).message}`);
   }
   if (snippetThrow) {
     throw new Error(`browser_execute snippet threw: ${snippetThrow.message}`);

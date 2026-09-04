@@ -322,7 +322,7 @@ export class Session implements Transport {
       "--disable-renderer-backgrounding",
       "--disable-features=OptimizationGuideModelDownloading,OptimizationGuideFetching,OptimizationTargetPrediction,OptimizationHints",
     ], {
-      stdio: ["ignore", "ignore", "pipe"],
+      stdio: ["ignore", "pipe", "pipe"],
     });
     this.chromeProcess = child;
 
@@ -358,12 +358,12 @@ export class Session implements Transport {
         }
       };
 
-      (child.stdout ?? process.stdout).on("data", (chunk: Buffer) => {
+      child.stdout?.on("data", (chunk: Buffer) => {
         const msg = String(chunk).trim();
         if (msg) console.warn(`[chrome] ${msg}`);
       });
 
-      (child.stderr ?? process.stderr).on("data", (chunk: Buffer) => {
+      child.stderr?.on("data", (chunk: Buffer) => {
         const msg = String(chunk).trim();
         if (msg) console.warn(`[chrome-stderr] ${msg}`);
       });

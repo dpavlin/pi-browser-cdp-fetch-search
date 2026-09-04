@@ -112,14 +112,17 @@ describe("CDP session helpers", () => {
     const profileDir = await tmp("pi-browser-launch-");
     const session = new Session();
 
-    // Mock spawn to simulate Chrome starting and writing the port file
+    // Mock spawn to simulate Chrome starting and writing the port file (stdio: ignore, ignore, pipe -> stdout is null)
     const { spawn } = await import("node:child_process");
     const mockChild: any = {
       on: vi.fn(),
-      stdout: { on: vi.fn() },
+      stdout: null,
       stderr: { on: vi.fn() },
     };
     vi.mocked(spawn).mockReturnValue(mockChild);
+
+    const stdoutSpy = vi.spyOn(process.stdout, "on");
+    const stderrSpy = vi.spyOn(process.stderr, "on");
 
     // Mock WebSocket connection so it doesn't try to open a real WS connection
     const openWsSpy = vi.spyOn(session as any, "openWs").mockResolvedValue(undefined);
@@ -136,8 +139,12 @@ describe("CDP session helpers", () => {
     });
 
     expect(spawn).toHaveBeenCalled();
+    expect(stdoutSpy).not.toHaveBeenCalled();
+    expect(stderrSpy).not.toHaveBeenCalled();
     expect(openWsSpy).toHaveBeenCalledWith("ws://127.0.0.1:9222/devtools/browser/abc", 1000);
 
+    stdoutSpy.mockRestore();
+    stderrSpy.mockRestore();
     vi.mocked(spawn).mockReset();
     openWsSpy.mockRestore();
   });
