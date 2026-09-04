@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { detectBrowsers, listPageTargets, resolveWsUrl, Session } from "../src/cdp/session.js";
+import { detectBrowsers, findRunningBrowsersLinux, listPageTargets, resolveWsUrl, Session } from "../src/cdp/session.js";
 
 // Mock child_process for ESM compatibility
 vi.mock("node:child_process", () => ({
@@ -171,5 +171,16 @@ describe("CDP session helpers", () => {
 
     vi.mocked(spawn).mockReset();
     openWsSpy.mockRestore();
+  });
+
+  it("findRunningBrowsersLinux returns running Chrome instances on Linux", async () => {
+    if (process.platform !== "linux") return;
+    const running = await findRunningBrowsersLinux();
+    expect(Array.isArray(running)).toBe(true);
+    const first = running[0];
+    if (first) {
+      expect(first.port).toBeGreaterThan(0);
+      expect(first.wsUrl).toMatch(/^ws:\/\/127\.0\.0\.1:\d+\/devtools\/browser\//);
+    }
   });
 });

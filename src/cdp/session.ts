@@ -5,7 +5,7 @@
  * Connect with flatten:true so all sessions share one WebSocket.
  */
 
-import { readFile, stat, mkdir } from "node:fs/promises";
+import { readFile, stat, mkdir, readdir, readlink } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { spawn } from "node:child_process";
 import { bindDomains, type Domains, type Transport } from "./generated.js";
@@ -34,6 +34,7 @@ export type DetectedBrowser = {
   wsPath: string;
   wsUrl: string;
   mtimeMs: number;
+  pid?: number;
 };
 
 export class Session implements Transport {
@@ -69,7 +70,18 @@ export class Session implements Transport {
           await this.openWs(`ws://127.0.0.1:${parsed.port}${parsed.path}`, timeoutMs);
           return;
         } catch {
-          // Fall through to launch if connection failed
+          // Fall through to check running browser or launch
+        }
+      }
+
+      const running = await findRunningBrowsersLinux();
+      const match = running.find((b) => b.profileDir && path.resolve(b.profileDir) === path.resolve(opts.profileDir!));
+      if (match) {
+        try {
+          await this.openWs(match.wsUrl, timeoutMs);
+          return;
+        } catch {
+          // Fall through
         }
       }
 
@@ -481,13 +493,137 @@ export async function listPageTargets(session: Session): Promise<PageTarget[]> {
 // Common fixed remote-debugging ports to try when DevToolsActivePort is not found.
 const FIXED_DEBUGGING_PORTS = [9333, 9222, 9223, 9323, 9330, 9331];
 
-export async function detectBrowsers(): Promise<DetectedBrowser[]> {
-  const candidates = getBrowserCandidates();
-  const detected: DetectedBrowser[] = [];
+async function getListeningSocketsLinux(): Promise<Map<string, number>> {
+  const sockets = new Map<string, number>();
+  for (const file of ["/proc/net/tcp", "/proc/net/tcp6"]) {
+    try {
+      const text = await readFile(file, "utf8");
+      const lines = text.trim().split("\n").slice(1);
+      for (const line of lines) {
+        const parts = line.trim().split(/\s+/);
+        if (parts.length >= 10 && parts[3] === "0A") {
+          const localAddr = parts[1];
+          const inode = parts[9];
+          if (localAddr && inode) {
+            const portHex = localAddr.split(":")[1];
+            if (portHex) {
+              const port = Number.parseInt(portHex, 16);
+              if (Number.isFinite(port) && port > 0) {
+                sockets.set(inode, port);
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      // /proc/net/tcp may not be readable or present
+    }
+  }
+  return sockets;
+}
 
+export async function findRunningBrowsersLinux(): Promise<DetectedBrowser[]> {
+  if (process.platform !== "linux") return [];
+
+  const sockets = await getListeningSocketsLinux();
+  const detected: DetectedBrowser[] = [];
+  const seenPorts = new Set<number>();
+
+  try {
+    const entries = await readdir("/proc", { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isDirectory() || !/^\d+$/.test(entry.name)) continue;
+      const pid = entry.name;
+      try {
+        const cmdlineRaw = await readFile(`/proc/${pid}/cmdline`);
+        const cmdline = cmdlineRaw.toString("utf8");
+        if (!cmdline.includes("chrome") && !cmdline.includes("chromium")) continue;
+        if (cmdline.includes("--type=")) continue;
+
+        let port: number | undefined;
+        const portMatch = cmdline.match(/(?:^|[\s\0])--remote-debugging-port=(\d+)/);
+        if (portMatch?.[1]) {
+          const p = Number.parseInt(portMatch[1], 10);
+          if (Number.isFinite(p) && p > 0) port = p;
+        }
+
+        const profileMatch = cmdline.match(/(?:^|[\s\0])--user-data-dir=([^\s\0]+)/);
+        const profileDir = profileMatch?.[1] ?? "";
+
+        if (!port) {
+          try {
+            const fds = await readdir(`/proc/${pid}/fd`);
+            for (const fd of fds) {
+              try {
+                const link = await readlink(`/proc/${pid}/fd/${fd}`);
+                const match = link.match(/^socket:\[(\d+)\]$/);
+                const socketInode = match?.[1];
+                if (socketInode && sockets.has(socketInode)) {
+                  port = sockets.get(socketInode);
+                  break;
+                }
+              } catch {
+                // fd closed
+              }
+            }
+          } catch {
+            // permission denied or proc vanished
+          }
+        }
+
+        if (!port || seenPorts.has(port)) continue;
+        seenPorts.add(port);
+
+        try {
+          const res = await fetch(`http://127.0.0.1:${port}/json/version`, {
+            signal: AbortSignal.timeout(1000),
+          });
+          if (res.ok) {
+            const ver = (await res.json()) as { webSocketDebuggerUrl?: string; Browser?: string };
+            if (ver.webSocketDebuggerUrl) {
+              const parsedUrl = new URL(ver.webSocketDebuggerUrl);
+              detected.push({
+                name: `${ver.Browser || "Chrome/Chromium"} (PID ${pid})`,
+                profileDir,
+                port,
+                wsPath: parsedUrl.pathname,
+                wsUrl: ver.webSocketDebuggerUrl,
+                mtimeMs: Date.now(),
+                pid: Number.parseInt(pid, 10),
+              });
+            }
+          }
+        } catch {
+          // not a responsive CDP endpoint
+        }
+      } catch {
+        // process vanished while scanning
+      }
+    }
+  } catch {
+    // /proc unreadable
+  }
+
+  return detected;
+}
+
+export async function detectBrowsers(): Promise<DetectedBrowser[]> {
+  const detected: DetectedBrowser[] = [];
+  const seenPorts = new Set<number>();
+
+  // 1. Primary on Linux: inspect running Chrome file descriptors and process arguments via /proc
+  const running = await findRunningBrowsersLinux();
+  for (const b of running) {
+    detected.push(b);
+    seenPorts.add(b.port);
+  }
+
+  // 2. Profile candidates from disk DevToolsActivePort
+  const candidates = getBrowserCandidates();
   for (const { name, profileDir } of candidates) {
     const parsed = await tryReadDevToolsActivePort(profileDir);
-    if (!parsed) continue;
+    if (!parsed || seenPorts.has(parsed.port)) continue;
+    seenPorts.add(parsed.port);
     detected.push({
       name,
       profileDir,
@@ -498,20 +634,24 @@ export async function detectBrowsers(): Promise<DetectedBrowser[]> {
     });
   }
 
-  // Fallback: try common fixed ports by fetching /json/version.
+  // 3. Fallback: try common fixed ports by fetching /json/version
   for (const port of FIXED_DEBUGGING_PORTS) {
+    if (seenPorts.has(port)) continue;
     try {
       const res = await fetch(`http://127.0.0.1:${port}/json/version`);
       if (res.ok) {
-        const ver = (await res.json()) as { webSocketDebuggerUrl: string };
-        detected.push({
-          name: `Chrome/Chromium @ port ${port}`,
-          profileDir: "",
-          port,
-          wsPath: new URL(ver.webSocketDebuggerUrl).pathname,
-          wsUrl: ver.webSocketDebuggerUrl,
-          mtimeMs: 0,
-        });
+        const ver = (await res.json()) as { webSocketDebuggerUrl?: string; Browser?: string };
+        if (ver.webSocketDebuggerUrl) {
+          seenPorts.add(port);
+          detected.push({
+            name: `${ver.Browser || "Chrome/Chromium"} @ port ${port}`,
+            profileDir: "",
+            port,
+            wsPath: new URL(ver.webSocketDebuggerUrl).pathname,
+            wsUrl: ver.webSocketDebuggerUrl,
+            mtimeMs: 0,
+          });
+        }
       }
     } catch {
       // Port not open or browser not running — skip.
