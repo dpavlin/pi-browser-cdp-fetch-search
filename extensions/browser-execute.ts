@@ -1,5 +1,6 @@
 import path from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { executeBrowserCode, type BrowserExecuteParameters } from "../src/browser-execute.js";
 
@@ -50,6 +51,109 @@ function sessionIDOf(ctx: { sessionId?: string; sessionID?: string; cwd: string 
   return ctx.sessionId ?? ctx.sessionID ?? `cwd:${ctx.cwd}`;
 }
 
+export function formatBrowserExecuteCall(
+  args: Partial<BrowserExecuteParameters> | undefined,
+  theme: any,
+  context?: { expanded?: boolean; isPartial?: boolean; argsComplete?: boolean }
+): string {
+  let header = theme.fg("toolTitle", theme.bold("browser_execute"));
+
+  const desc = args?.description?.trim();
+  if (desc) {
+    header += " " + theme.fg("accent", desc);
+  }
+
+  const timeout = args?.timeout;
+  if (timeout) {
+    header += theme.fg("muted", ` (timeout ${Math.round(timeout / 1000)}s)`);
+  }
+
+  const code = typeof args?.code === "string" ? args.code : "";
+  if (code) {
+    const lines = code.split("\n");
+    let displayLines: string[];
+    let extraHint = "";
+
+    if (context?.expanded) {
+      displayLines = lines;
+    } else if (!context?.argsComplete && context?.isPartial) {
+      // Model is actively streaming code right now: show live code progress
+      if (lines.length <= 25) {
+        displayLines = lines;
+      } else {
+        // Keep top 5 lines for context and bottom 18 lines for live streaming
+        displayLines = [
+          ...lines.slice(0, 5),
+          theme.fg("muted", `  ... (${lines.length - 23} lines hidden) ...`),
+          ...lines.slice(-18),
+        ];
+      }
+    } else {
+      // Generation completed, collapsed view
+      const maxLines = 12;
+      displayLines = lines.slice(0, maxLines);
+      const remaining = lines.length - maxLines;
+      if (remaining > 0) {
+        extraHint = `\n${theme.fg("muted", `... (${remaining} more lines, expand with Tab/Ctrl+O)`)}`;
+      }
+    }
+
+    const formattedCode = displayLines.map((l) => theme.fg("toolOutput", l)).join("\n");
+    header += "\n" + formattedCode + extraHint;
+  } else if (!desc && context?.isPartial) {
+    header += " " + theme.fg("muted", "...");
+  }
+
+  return header;
+}
+
+export function formatBrowserExecuteResult(
+  result: any,
+  options: { expanded: boolean; isPartial: boolean },
+  theme: any,
+  context?: any
+): Text {
+  if (options.isPartial) {
+    const liveOutput = result?.content?.[0]?.text?.trim();
+    if (liveOutput) {
+      const lines = liveOutput.split("\n");
+      const maxLines = options.expanded ? lines.length : 8;
+      const display = lines.slice(-maxLines).map((l: string) => theme.fg("toolOutput", l)).join("\n");
+      return new Text(theme.fg("warning", "[running] ") + display, 0, 0);
+    }
+    return new Text(theme.fg("warning", "[running in browser...]"), 0, 0);
+  }
+
+  if (context?.isError || result?.isError) {
+    const errText = result?.content?.[0]?.text || "Execution failed";
+    return new Text(theme.fg("error", errText), 0, 0);
+  }
+
+  const details = result?.details;
+  const parts: string[] = [];
+
+  if (details?.result && details.result !== "null" && details.result !== "undefined") {
+    parts.push(theme.fg("success", `=> ${details.result}`));
+  }
+  if (details?.screenshotCount) {
+    parts.push(theme.fg("accent", `📷 ${details.screenshotCount} screenshot(s)`));
+  }
+
+  const rawOut = result?.content?.[0]?.text?.trim() ?? "";
+  if (rawOut && rawOut !== "browser_execute completed") {
+    const lines = rawOut.split("\n");
+    const max = options.expanded ? lines.length : 8;
+    const remaining = lines.length - max;
+    const formatted = lines.slice(0, max).map((l: string) => theme.fg("toolOutput", l)).join("\n");
+    parts.push(formatted);
+    if (remaining > 0) {
+      parts.push(theme.fg("muted", `... (${remaining} more lines)`));
+    }
+  }
+
+  return new Text(parts.join("\n") || theme.fg("muted", "Done"), 0, 0);
+}
+
 export default function browserExecuteExtension(pi: ExtensionAPI) {
   pi.registerTool({
     name: "browser_execute",
@@ -71,6 +175,14 @@ Security: CDP controls the connected browser. Only use this tool against browser
       "To stream web page logs or errors, call await session.Runtime.enable() and forward Runtime.consoleAPICalled / Runtime.exceptionThrown events via console.log.",
     ],
     parameters: BrowserExecuteParams,
+    renderCall(args, theme, context) {
+      const text = context?.lastComponent instanceof Text ? context.lastComponent : new Text("", 0, 0);
+      text.setText(formatBrowserExecuteCall(args as any, theme, context));
+      return text;
+    },
+    renderResult(result, options, theme, context) {
+      return formatBrowserExecuteResult(result, options, theme, context);
+    },
     async execute(_toolCallId, params, _signal, onUpdate, ctx) {
       const sessionID = sessionIDOf(ctx as { sessionId?: string; sessionID?: string; cwd: string });
       const workspaceDir = workspaceDirOf(ctx.cwd);
