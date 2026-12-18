@@ -4,6 +4,7 @@ import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { executeBrowserCode, type BrowserExecuteParameters } from "../src/browser-execute.js";
 import { SessionStore } from "../src/session-store.js";
+import { resolveProfileDir, resolveLaunchBrowser } from "./browser-config.js";
 
 console.error("[DEBUG] browser-execute.ts: Extension loading...");
 
@@ -198,8 +199,8 @@ Security: CDP controls the connected browser. Only use this tool against browser
         const result = await executeBrowserCode(params as BrowserExecuteParameters, {
           sessionID,
           workspaceDir,
-          profileDir: params.profileDir,
-          launchBrowser: params.launchBrowser ?? undefined,
+          profileDir: resolveProfileDir(params.profileDir),
+          launchBrowser: resolveLaunchBrowser(params.launchBrowser),
           wsUrl: params.wsUrl,
           onChunk: (output: string) => {
             onUpdate?.({
