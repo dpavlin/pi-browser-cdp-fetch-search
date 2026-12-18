@@ -58,6 +58,14 @@ export class Session implements Transport {
   async connect(opts: ConnectOptions = {}): Promise<void> {
     const timeoutMs = opts.timeoutMs ?? 5_000;
 
+    if (this.isConnected()) {
+      if (opts.wsUrl && this.ws?.url !== opts.wsUrl) {
+        this.closeWs();
+      } else {
+        return;
+      }
+    }
+
     if (opts.wsUrl) {
       await this.openWs(opts.wsUrl, timeoutMs);
       return;
@@ -234,8 +242,14 @@ export class Session implements Transport {
     this._targetManager._targets = await this.getTargets();
   }
 
+  private closeWs(): void {
+    const ws = this.ws;
+    this.ws = undefined;
+    ws?.close();
+  }
+
   close(): void {
-    this.ws?.close();
+    this.closeWs();
     if (this.chromeProcess) {
       this.chromeProcess.kill();
       this.chromeProcess = undefined;
