@@ -156,9 +156,11 @@ export function formatBrowserExecuteResult(
 }
 
 export default function browserExecuteExtension(pi: ExtensionAPI) {
-  pi.on("session_shutdown", () => {
-    SessionStore.closeAll();
-  });
+  if (typeof pi.on === "function") {
+    pi.on("session_shutdown", () => {
+      SessionStore.closeAll();
+    });
+  }
 
   pi.registerTool({
     name: "browser_execute",
