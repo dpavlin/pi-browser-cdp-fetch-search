@@ -25,4 +25,9 @@ export function evict(sessionID: string): void {
   entry.close();
 }
 
-export const SessionStore = { get, evict };
+export function closeAll(): void {
+  for (const entry of sessions.values()) entry.close();
+  sessions.clear();
+}
+
+export const SessionStore = { get, evict, closeAll };

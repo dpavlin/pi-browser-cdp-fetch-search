@@ -3,6 +3,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { executeBrowserCode, type BrowserExecuteParameters } from "../src/browser-execute.js";
+import { SessionStore } from "../src/session-store.js";
 
 console.error("[DEBUG] browser-execute.ts: Extension loading...");
 
@@ -155,6 +156,10 @@ export function formatBrowserExecuteResult(
 }
 
 export default function browserExecuteExtension(pi: ExtensionAPI) {
+  pi.on("session_shutdown", () => {
+    SessionStore.closeAll();
+  });
+
   pi.registerTool({
     name: "browser_execute",
     label: "Browser Execute",
