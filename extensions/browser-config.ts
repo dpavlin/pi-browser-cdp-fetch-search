@@ -70,6 +70,18 @@ const cfg: Record<string, number | boolean | string> = (() => {
 
 export { cfg };
 
+export function resolveProfileDir(profileDir?: string): string | undefined {
+  if (profileDir && profileDir.trim()) return profileDir;
+  const configured = cfg.chromeProfileDir;
+  return typeof configured === "string" && configured.trim() ? configured : undefined;
+}
+
+export function resolveLaunchBrowser(launchBrowser?: boolean): boolean | undefined {
+  if (typeof launchBrowser === "boolean") return launchBrowser;
+  const configured = cfg.browserLaunchBrowser;
+  return typeof configured === "boolean" ? configured : undefined;
+}
+
 // ============================================================================
 // Runtime state (in-memory only)
 // ============================================================================

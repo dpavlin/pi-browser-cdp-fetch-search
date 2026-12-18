@@ -4,6 +4,7 @@ import type { Component } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { executeBrowserCode, type BrowserExecuteParameters } from "../src/browser-execute.js";
 import { webSearch, webFetch, type WebSearchOptions, type WebFetchOptions } from "../src/web-fetch.js";
+import { resolveProfileDir, resolveLaunchBrowser } from "./browser-config.js";
 
 // ============================================================================
 // Web Search Tool
@@ -77,7 +78,8 @@ Returns structured markdown with links and a text snapshot of results.`,
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const options: WebSearchOptions = {
         query: params.query,
-        profileDir: params.profileDir,
+        profileDir: resolveProfileDir(params.profileDir),
+        launchBrowser: resolveLaunchBrowser(),
         onProgress: (status) => {
           _onUpdate?.({
             content: [{ type: "text" as const, text: status }],
@@ -147,7 +149,8 @@ Returns clean structured markdown, not raw HTML or curl output.`,
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const options: WebFetchOptions = {
         url: params.url,
-        profileDir: params.profileDir,
+        profileDir: resolveProfileDir(params.profileDir),
+        launchBrowser: resolveLaunchBrowser(),
         onProgress: (status) => {
           _onUpdate?.({
             content: [{ type: "text" as const, text: status }],

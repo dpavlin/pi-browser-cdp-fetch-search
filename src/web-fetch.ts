@@ -20,6 +20,7 @@ export type ProgressCallback = (status: string) => void;
 export type WebSearchOptions = {
   query: string;
   profileDir?: string | undefined;
+  launchBrowser?: boolean | undefined;
   timeoutMs?: number;
   onProgress?: ProgressCallback;
 };
@@ -27,6 +28,7 @@ export type WebSearchOptions = {
 export type WebFetchOptions = {
   url: string;
   profileDir?: string | undefined;
+  launchBrowser?: boolean | undefined;
   timeoutMs?: number;
   onProgress?: ProgressCallback;
 };
@@ -421,7 +423,7 @@ async function ensureConnected(session: Session): Promise<void> {
  * Handles Google consent dialogs automatically.
  */
 export async function webSearch(opts: WebSearchOptions): Promise<WebSearchResult | WebError> {
-  const { query, profileDir, onProgress } = opts;
+  const { query, profileDir, launchBrowser, onProgress } = opts;
   if (!query || query.trim().length === 0) {
     return { error: true, message: "web_search requires a query parameter" };
   }
@@ -432,11 +434,11 @@ export async function webSearch(opts: WebSearchOptions): Promise<WebSearchResult
   const encoded = encodeURIComponent(query);
   const searchUrl = `https://www.google.com/search?q=${encoded}`;
 
+  const sessionObj = new Session();
   try {
-    const sessionObj = new Session();
     if (profileDir) {
       onProgress?.(`Connecting to Chrome`);
-      await sessionObj.connect({ profileDir, launchBrowser: true });
+      await sessionObj.connect({ profileDir, launchBrowser: launchBrowser ?? true });
     } else {
       await ensureConnected(sessionObj);
     }
@@ -460,6 +462,8 @@ export async function webSearch(opts: WebSearchOptions): Promise<WebSearchResult
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { error: true, message: `web_search failed: ${message}` };
+  } finally {
+    sessionObj.close();
   }
 }
 
@@ -479,18 +483,18 @@ export async function webSearch(opts: WebSearchOptions): Promise<WebSearchResult
  * Dynamically scrolls the page to trigger lazy loading before extraction.
  */
 export async function webFetch(opts: WebFetchOptions): Promise<WebFetchResult | WebError> {
-  const { url, profileDir, onProgress } = opts;
+  const { url, profileDir, launchBrowser, onProgress } = opts;
   if (!url || url.length === 0) {
     return { error: true, message: "web_fetch requires a url parameter" };
   }
 
   onProgress?.(`Fetching: ${url}`);
 
+  const sessionObj = new Session();
   try {
-    const sessionObj = new Session();
     if (profileDir) {
       onProgress?.(`Connecting to Chrome`);
-      await sessionObj.connect({ profileDir, launchBrowser: true });
+      await sessionObj.connect({ profileDir, launchBrowser: launchBrowser ?? true });
     } else {
       await ensureConnected(sessionObj);
     }
@@ -525,5 +529,7 @@ export async function webFetch(opts: WebFetchOptions): Promise<WebFetchResult | 
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { error: true, message: `web_fetch failed: ${message}` };
+  } finally {
+    sessionObj.close();
   }
 }
