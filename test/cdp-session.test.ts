@@ -119,18 +119,19 @@ describe("CDP session helpers", () => {
       stdout: null,
       stderr: { on: vi.fn() },
     };
-    vi.mocked(spawn).mockReturnValue(mockChild);
+    // Simulate Chrome writing the file after spawn (after stale-file cleanup).
+    vi.mocked(spawn).mockImplementation(() => {
+      setTimeout(() => {
+        void writeFile(path.join(profileDir, "DevToolsActivePort"), "9222\n/devtools/browser/abc\n", "utf8");
+      }, 50);
+      return mockChild;
+    });
 
     const stdoutSpy = vi.spyOn(process.stdout, "on");
     const stderrSpy = vi.spyOn(process.stderr, "on");
 
     // Mock WebSocket connection so it doesn't try to open a real WS connection
     const openWsSpy = vi.spyOn(session as any, "openWs").mockResolvedValue(undefined);
-
-    // Simulate Chrome writing the file after a short delay
-    setTimeout(async () => {
-      await writeFile(path.join(profileDir, "DevToolsActivePort"), "9222\n/devtools/browser/abc\n", "utf8");
-    }, 50);
 
     await session.connect({
       profileDir,

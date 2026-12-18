@@ -5,7 +5,7 @@
  * Connect with flatten:true so all sessions share one WebSocket.
  */
 
-import { readFile, stat, mkdir, readdir, readlink } from "node:fs/promises";
+import { readFile, stat, mkdir, readdir, readlink, unlink } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { spawn } from "node:child_process";
 import { bindDomains, type Domains, type Transport } from "./generated.js";
@@ -337,6 +337,11 @@ export class Session implements Transport {
     }
 
     await mkdir(profileDir, { recursive: true });
+    try {
+      await unlink(`${profileDir}/DevToolsActivePort`);
+    } catch {
+      // ignore missing file
+    }
 
     const child = spawn(chromePath, [
       "--remote-debugging-port=0",
