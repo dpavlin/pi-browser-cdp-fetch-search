@@ -112,10 +112,17 @@ export function serialize(value: unknown): string {
   }
 }
 
-function timeoutSignal(ms: number): Promise<never> {
-  return new Promise((_resolve, reject) => {
-    setTimeout(() => reject(new Error("browser_execute timed out")), ms);
+function timeoutSignal(ms: number): { promise: Promise<never>; cancel: () => void } {
+  let handle: ReturnType<typeof setTimeout> | undefined;
+  const promise = new Promise<never>((_resolve, reject) => {
+    handle = setTimeout(() => reject(new Error("browser_execute timed out")), ms);
   });
+  return {
+    promise,
+    cancel: () => {
+      if (handle) clearTimeout(handle);
+    },
+  };
 }
 
 export async function executeBrowserCode(args: BrowserExecuteParameters, ctx: ExecuteContext): Promise<ExecuteResult> {
@@ -201,11 +208,14 @@ export async function executeBrowserCode(args: BrowserExecuteParameters, ctx: Ex
   //    so cleanup always runs, whether the snippet throws or succeeds.
   let ran: unknown;
   let snippetThrow: Error | null = null;
+  const timeoutMs = Math.min(args.timeout ?? DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS);
+  const timeout = timeoutSignal(timeoutMs);
   try {
-    const timeoutMs = Math.min(args.timeout ?? DEFAULT_TIMEOUT_MS, MAX_TIMEOUT_MS);
-    ran = await Promise.race([wrapped(session, snippetConsole, dynamicImport), timeoutSignal(timeoutMs)]);
+    ran = await Promise.race([wrapped(session, snippetConsole, dynamicImport), timeout.promise]);
   } catch (error) {
     snippetThrow = error instanceof Error ? error : new Error(String(error));
+  } finally {
+    timeout.cancel();
   }
 
   // 4. Flush macrotasks so fire-and-forget rejections (unawaited promises,
