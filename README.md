@@ -48,7 +48,6 @@ Configuration values (all settable via `/browser set`):
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `keepTabVisibleMs` | number | 15000 | Tab visible delay after extraction (Ms). |
 | `chromePort` | number | 9333 | Chrome `--remote-debugging-port` number. |
 | `chromeProfileDir` | string | "" | Chrome user-data dir (leave empty for default profile). |
 | `scrollDynamicDefault` | boolean | true | Auto-scroll pages to trigger lazy loading. |
@@ -155,7 +154,7 @@ Config lives next to the extension file: `extensions/browser-config.json`. It is
 /browser
 
 # Set a value
-/browser set keepTabVisibleMs=30000
+/browser set chromePort=9222
 
 # Show tabs
 /browser tabs
@@ -168,7 +167,6 @@ Config lives next to the extension file: `extensions/browser-config.json`. It is
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `keepTabVisibleMs` | number | 15000 | Tab visible delay after extraction (Ms). |
 | `chromePort` | number | 9333 | Chrome `--remote-debugging-port` number. |
 | `chromeProfileDir` | string | "" | Chrome user-data dir (leave empty for default profile). |
 | `scrollDynamicDefault` | boolean | true | Auto-scroll pages to trigger lazy loading. |

@@ -12,7 +12,6 @@ const CONFIG_PATH = join(EXT_DIR, "browser-config.json");
 const CONFIG_VERSION = 1;
 
 export const DESCRIPTIONS: Record<string, string> = {
-  keepTabVisibleMs: "Tab visible delay after extraction (Ms).",
   chromePort: "Chrome --remote-debugging-port number.",
   chromeProfileDir: "Chrome user-data dir (leave empty for default profile).",
   scrollDynamicDefault: "Auto-scroll pages to trigger lazy loading.",
@@ -24,7 +23,6 @@ export const DESCRIPTIONS: Record<string, string> = {
 };
 
 const DEFAULTS: Record<string, number | boolean | string> = {
-  keepTabVisibleMs: 15000,
   chromePort: 9333,
   chromeProfileDir: "",
   scrollDynamicDefault: true,
@@ -35,7 +33,7 @@ const DEFAULTS: Record<string, number | boolean | string> = {
   CONFIG_VERSION: 1,
 };
 
-const NUMERIC_KEYS = new Set(["keepTabVisibleMs", "chromePort", "browserTimeoutMs", "maxTimeoutMs", "maxMetadataLength"]);
+const NUMERIC_KEYS = new Set(["chromePort", "browserTimeoutMs", "maxTimeoutMs", "maxMetadataLength"]);
 const BOOLEAN_KEYS = new Set(["scrollDynamicDefault", "browserLaunchBrowser"]);
 const STRING_KEYS = new Set(["chromeProfileDir"]);
 const ALL_KEYS = [...NUMERIC_KEYS, ...BOOLEAN_KEYS, ...STRING_KEYS];

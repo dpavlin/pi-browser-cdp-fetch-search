@@ -40,7 +40,6 @@ describe("browser-config", () => {
 		it("loads defaults when config file is missing", async () => {
 			vi.resetModules();
 			const { cfg } = await import("../extensions/browser-config.js");
-			expect(cfg.keepTabVisibleMs).toBe(15000);
 			expect(cfg.chromePort).toBe(9333);
 			expect(cfg.browserTimeoutMs).toBe(60000);
 			expect(cfg.scrollDynamicDefault).toBe(true);
@@ -52,14 +51,12 @@ describe("browser-config", () => {
 			const { cfg } = await import("../extensions/browser-config.js");
 			expect(existsSync(configPath)).toBe(true);
 			const content = JSON.parse(readFileSync(configPath, "utf-8"));
-			expect(content.keepTabVisibleMs).toBe(15000);
 			expect(content.chromePort).toBe(9333);
 		});
 
 		it("loads descriptions", async () => {
 			vi.resetModules();
 			const { descriptions } = await import("../extensions/browser-config.js");
-			expect(descriptions.keepTabVisibleMs).toBe("Tab visible delay after extraction (Ms).");
 			expect(descriptions.chromePort).toBe("Chrome --remote-debugging-port number.");
 			expect(descriptions.browserTimeoutMs).toBe("Default timeout for browser_execute snippets (Ms).");
 			expect(descriptions.maxTimeoutMs).toBe("Hard cap on execution timeout (Ms).");
@@ -70,11 +67,10 @@ describe("browser-config", () => {
 		it("backfills missing keys on extension upgrade", async () => {
 			vi.resetModules();
 			writeFileSync(configPath, JSON.stringify({
-				keepTabVisibleMs: 15000,
+				chromePort: 9333,
 				CONFIG_VERSION: 1,
 			}), "utf-8");
 			const { cfg } = await import("../extensions/browser-config.js");
-			expect(cfg.chromePort).toBe(9333);
 			expect(cfg.chromeProfileDir).toBe("");
 		});
 	});
@@ -91,16 +87,16 @@ describe("browser-config", () => {
 		it("rejects non-finite numeric values", async () => {
 			vi.resetModules();
 			const { setConfigValue } = await import("../extensions/browser-config.js");
-			expect(setConfigValue("keepTabVisibleMs", "abc")).toBe("invalid: keepTabVisibleMs=abc");
-			expect(setConfigValue("keepTabVisibleMs", "")).toBe("invalid: keepTabVisibleMs=");
+			expect(setConfigValue("chromePort", "abc")).toBe("invalid: chromePort=abc");
+			expect(setConfigValue("chromePort", "")).toBe("invalid: chromePort=");
 		});
 
 		it("accepts valid numeric values", async () => {
 			vi.resetModules();
 			const { setConfigValue, cfg } = await import("../extensions/browser-config.js");
-			const result = setConfigValue("keepTabVisibleMs", "30000");
-			expect(result).toBe("keepTabVisibleMs=30000");
-			expect(cfg.keepTabVisibleMs).toBe(30000);
+			const result = setConfigValue("chromePort", "9222");
+			expect(result).toBe("chromePort=9222");
+			expect(cfg.chromePort).toBe(9222);
 		});
 
 		it("accepts true/false for boolean keys", async () => {

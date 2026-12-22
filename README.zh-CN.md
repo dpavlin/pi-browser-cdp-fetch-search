@@ -72,7 +72,6 @@ Pi 会连接已授权的 Chromium 浏览器，打开页面、读取结果，并�
 
 | 键 | 类型 | 默认值 | 说明 |
 |-----|------|---------|------|
-| `keepTabVisibleMs` | number | 15000 | 提取后标签页保持可见的延迟（毫秒）。 |
 | `chromePort` | number | 9333 | Chrome `--remote-debugging-port` 端口号。 |
 | `chromeProfileDir` | string | "" | Chrome 用户数据目录（留空使用默认 profile）。 |
 | `scrollDynamicDefault` | boolean | true | 自动滚动页面以触发懒加载。 |
@@ -133,7 +132,7 @@ Web-search 工具解决的是“帮 Pi 找资料、总结网页”。`pi-browser
 /browser
 
 # 设置值
-/browser set keepTabVisibleMs=30000
+/browser set chromePort=9222
 
 # 查看标签页
 /browser tabs
