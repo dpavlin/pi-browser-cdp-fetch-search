@@ -301,20 +301,18 @@ export interface RunPageOptions {
   url: string;
   extractJs: string;
   scrollDynamic?: boolean;
-  /** Milliseconds to leave the tab visible after extraction (default: 15000). */
-  keepTabVisibleMs?: number;
   /** Optional progress callback for UI feedback. */
   onProgress?: ProgressCallback;
 }
 
 export async function runPage(opts: RunPageOptions): Promise<string> {
-  const { session, url, extractJs, scrollDynamic = true, keepTabVisibleMs = 15000, onProgress } = opts;
+  const { session, url, extractJs, scrollDynamic = true, onProgress } = opts;
 
   // Open a new tab for this operation
   const targetId = await openTab(session, "about:blank");
 
   // Attach to the tab
-  const sessionId = await session.use(targetId);
+  await session.use(targetId);
 
   try {
     // Enable domains
@@ -358,37 +356,18 @@ export async function runPage(opts: RunPageOptions): Promise<string> {
       throw new Error("Page extraction returned null");
     }
 
-    // Fire-and-forget: close the tab in the background after the visibility delay.
-    // This lets the tool return immediately so the agent can continue working.
-    // The tab stays visible for the full duration so the user can see what happened.
-    scheduleTabClose(session, targetId, keepTabVisibleMs);
-
     return content;
-  } catch (error) {
-    // If extraction failed, close the tab immediately
+  } finally {
+    // Close the tab before returning (success or failure).
+    // Callers close the CDP session right after runPage() returns, so a
+    // deferred close would fire against a dead WebSocket and leak the tab.
     session.setActiveSession(undefined);
     try {
       await session.domains.Target.closeTarget({ targetId });
     } catch {
       // Ignore close errors
     }
-    throw error;
   }
-}
-
-/**
- * Close a Chrome tab after a delay without blocking the caller.
- * The tab stays visible for the full duration; the caller returns immediately.
- */
-function scheduleTabClose(session: Session, targetId: string, delayMs: number): void {
-  setTimeout(async () => {
-    session.setActiveSession(undefined);
-    try {
-      await session.domains.Target.closeTarget({ targetId });
-    } catch {
-      // Tab may have already been closed; ignore
-    }
-  }, delayMs);
 }
 
 // ============================================================================

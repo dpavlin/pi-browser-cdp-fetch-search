@@ -144,13 +144,12 @@ describe("runPage", () => {
 			url: "https://example.com",
 			extractJs: mockExtractJs,
 			scrollDynamic: false,
-			keepTabVisibleMs: 0,
 		});
 
 		expect(result).toBe("Hello world");
 		expect(calls.some((c) => c.method === "Target.createTarget")).toBe(true);
 		expect(calls.some((c) => c.method === "Page.navigate")).toBe(true);
-		// closeTarget is scheduled fire-and-forget via setTimeout; not checked here
+		expect(calls.some((c) => c.method === "Target.closeTarget")).toBe(true);
 	});
 
 	it("throws when extraction returns null (undefined result)", async () => {
@@ -164,7 +163,6 @@ describe("runPage", () => {
 				url: "https://example.com",
 				extractJs: "null-extract",
 				scrollDynamic: false,
-				keepTabVisibleMs: 0,
 			}),
 		).rejects.toThrow("Page extraction returned null");
 	});
@@ -180,7 +178,6 @@ describe("runPage", () => {
 				url: "https://example.com",
 				extractJs: "boom-extract",
 				scrollDynamic: false,
-				keepTabVisibleMs: 0,
 			}),
 		).rejects.toThrow("JavaScript evaluation failed");
 	});
@@ -206,7 +203,6 @@ describe("runPage", () => {
 			url: "https://www.google.com/search?q=test",
 			extractJs: mockExtractJs,
 			scrollDynamic: false,
-			keepTabVisibleMs: 0,
 		});
 
 		expect(session._mockCalls.some((c) =>
