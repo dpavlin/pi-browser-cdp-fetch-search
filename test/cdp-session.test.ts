@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -171,6 +172,19 @@ describe("CDP session helpers", () => {
     expect(openWsSpy).toHaveBeenCalledWith("ws://127.0.0.1:9225/devtools/browser/xyz", 1000);
 
     vi.mocked(spawn).mockReset();
+    openWsSpy.mockRestore();
+  });
+
+  it("removes stale DevToolsActivePort when its port is unreachable", async () => {
+    const profileDir = await tmp("pi-browser-stale-");
+    const session = new Session();
+    const filePath = path.join(profileDir, "DevToolsActivePort");
+    await writeFile(filePath, "9225\n/devtools/browser/xyz\n", "utf8");
+    const openWsSpy = vi.spyOn(session as any, "openWs").mockRejectedValue(new Error("connect ECONNREFUSED 127.0.0.1:9225"));
+
+    await expect(session.connect({ profileDir, launchBrowser: false, timeoutMs: 50 })).rejects.toThrow();
+    expect(existsSync(filePath)).toBe(false);
+
     openWsSpy.mockRestore();
   });
 

@@ -77,7 +77,18 @@ export class Session implements Transport {
         try {
           await this.openWs(`ws://127.0.0.1:${parsed.port}${parsed.path}`, timeoutMs);
           return;
-        } catch {
+        } catch (error) {
+          // Stale DevToolsActivePort (browser exited or restarted on another port):
+          // remove it immediately so later sessions skip the dead probe.
+          const filePath = `${opts.profileDir}/DevToolsActivePort`;
+          try {
+            await unlink(filePath);
+            console.warn(
+              `[cdp] removed stale DevToolsActivePort ${filePath} (port ${parsed.port} unreachable: ${error instanceof Error ? error.message : String(error)})`,
+            );
+          } catch {
+            // Ignore unlink errors
+          }
           // Fall through to check running browser or launch
         }
       }
