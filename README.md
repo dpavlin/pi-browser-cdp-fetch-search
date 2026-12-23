@@ -36,6 +36,18 @@ What this fork adds on top of upstream:
 - Live `renderCall` streaming and progress updates for web tools.
 - Test suite grown from 27 to 85 tests; tests use a temp config file and never touch the real one.
 
+## How it differs from other Pi browser/web packages
+
+| Package | Browser | API keys | Daemon / extension | Tools |
+|---|---|---|---|---|
+| **this package** | your running Chrome via CDP (port 9333) | none | none | `browser_execute`, `web_search`, `web_fetch` |
+| `pi-web-access` | HTTP fetch (+ optional cookie extraction) | Exa keyless / many providers | none | `web_search`, `fetch_content`, `source_check`, `get_search_content`, MCP |
+| `pi-browser-harness` | your running Chrome via CDP | none | daemon over Unix socket | 40 `browser_*` tools incl. `browser_web_search`, `browser_read_page` |
+| `pi-agent-browser-native` | own managed profile via `agent-browser` CLI | Exa/Brave for search | `agent-browser` CLI | `agent_browser`, `agent_browser_web_search` |
+| `pi-chrome` | your running Chrome via companion extension | none | Chrome extension bridge | page tools + `chrome_cdp` |
+
+Pick this package when you want the smallest zero-key bridge: no API keys, no daemon, no companion extension, no second browser profile — just CDP to the Chrome you already run.
+
 ## Tools
 
 ### `browser_execute`

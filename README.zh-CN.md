@@ -36,6 +36,18 @@ English: [README.md](./README.md)
 - web 工具的实时 `renderCall` 流式输出和进度更新。
 - 测试从 27 个增加到 85 个；测试使用临时配置文件，不会改动真实配置。
 
+## 与其他 Pi 浏览器/网页包的区别
+
+| 包 | 浏览器 | API key | 守护进程 / 扩展 | 工具 |
+|---|---|---|---|---|
+| **本包** | 通过 CDP 连接你正在运行的 Chrome（端口 9333） | 无 | 无 | `browser_execute`、`web_search`、`web_fetch` |
+| `pi-web-access` | HTTP 抓取（可选 cookie 提取） | Exa 免 key / 多种 provider | 无 | `web_search`、`fetch_content`、`source_check`、`get_search_content`、MCP |
+| `pi-browser-harness` | 通过 CDP 连接正在运行的 Chrome | 无 | Unix socket 守护进程 | 40 个 `browser_*` 工具，含 `browser_web_search`、`browser_read_page` |
+| `pi-agent-browser-native` | 通过 `agent-browser` CLI 管理独立 profile | 搜索需 Exa/Brave | `agent-browser` CLI | `agent_browser`、`agent_browser_web_search` |
+| `pi-chrome` | 通过配套 Chrome 扩展连接正在运行的 Chrome | 无 | Chrome 扩展桥 | 页面工具 + `chrome_cdp` |
+
+如果你想要最小的零 key 桥接：无 API key、无守护进程、无配套扩展、无第二个浏览器 profile —— 只用 CDP 连接你已经在运行的 Chrome，就选本包。
+
 ## 快速开始
 
 ### 1. 安装扩展

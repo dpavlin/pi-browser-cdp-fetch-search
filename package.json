@@ -1,7 +1,7 @@
 {
   "name": "pi-browser-cdp-fetch-search",
   "version": "2.0.0",
-  "description": "Pi coding-agent extension exposing BrowserCode CDP browser_execute, web_search and web_fetch",
+  "description": "Minimal zero-API-key CDP bridge for Pi: browser_execute, web_search and web_fetch via your running Chrome",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -16,7 +16,10 @@
     "pi-package",
     "pi-coding-agent",
     "cdp",
-    "browser"
+    "browser",
+    "chrome",
+    "web-search",
+    "web-fetch"
   ],
   "pi": {
     "extensions": [
