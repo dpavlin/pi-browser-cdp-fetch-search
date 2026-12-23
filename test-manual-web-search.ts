@@ -1,12 +1,11 @@
 #!/usr/bin/env tsx
 /**
- * Manual test script to verify Chrome tab visibility for web_search and web_fetch.
+ * Manual test script to verify web_search and web_fetch against a running Chrome.
  *
- * Run this script to see Chrome open, navigate, and leave the tab visible for 15 seconds.
+ * Run this script to see Chrome open a tab, navigate, extract, and close the tab.
  *
  * Requirements:
  * - Chrome running with --remote-debugging-port=9333
- * - Profile directory: /home/dpavlin/.ds4/browser
  */
 
 import { webSearch, webFetch } from "./src/web-fetch.js";
@@ -14,7 +13,7 @@ import { webSearch, webFetch } from "./src/web-fetch.js";
 async function testWebSearch() {
   console.log("🔍 Testing web_search...");
   console.log("Chrome should open a tab with Google search results.");
-  console.log("The tab will stay visible for 15 seconds after extraction.\n");
+  console.log("The tab is closed after extraction.\n");
 
   const result = await webSearch({
     query: "ds4 antirez",
@@ -34,7 +33,7 @@ async function testWebSearch() {
 async function testWebFetch() {
   console.log("🌐 Testing web_fetch...");
   console.log("Chrome should open a tab with example.com.");
-  console.log("The tab will stay visible for 15 seconds after extraction.\n");
+  console.log("The tab is closed after extraction.\n");
 
   const result = await webFetch({
     url: "https://example.com",
@@ -56,7 +55,7 @@ async function main() {
   try {
     await testWebSearch();
     await testWebFetch();
-    console.log("✅ Manual tests complete. Check Chrome for visible tabs.");
+    console.log("✅ Manual tests complete. Tabs were opened and closed in Chrome.");
   } catch (error) {
     console.error(`❌ Test error: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);

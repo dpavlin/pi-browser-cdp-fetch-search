@@ -15,7 +15,7 @@
 
 这个项目的出发点很直接：`pi-coding-agent` 很适合处理代码任务，但框架本身不提供内置的 web search 或浏览器访问能力。这个扩展为 Pi 提供一个小而明确的入口，让 agent 在任务需要时可以使用由用户授权的真实浏览器。
 
-它不是独立的浏览器测试框架，也不托管 daemon；它是一个 Pi 扩展，会复用 Pi 进程里的持久 CDP session。
+它不是独立的浏览器测试框架，也不托管 daemon；它是一个 Pi 扩展：`browser_execute` 复用 Pi 进程里的持久 CDP session，而 `web_search` 和 `web_fetch` 每次调用都会打开一个短生命周期的 session 和标签页。
 
 English: [README.md](./README.md)
 
@@ -54,7 +54,9 @@ Pi 会连接已授权的 Chromium 浏览器，打开页面、读取结果，并�
 ### `web_fetch`
 通过可见的 Chrome 浏览器抓取任意 URL 的页面内容。自动滚动触发懒加载，然后从语义化 HTML 元素（标题、段落、列表、代码块、引用块）中提取结构化 markdown。900KB 截断。
 
-三个工具共享同一个 Chrome 配置用于 session 连续性，都可以使用 `profileDir` 复用已有的 Chrome session。
+三个工具共享同一个 Chrome 配置用于 session 连续性，都可以使用 `profileDir` 复用已有的 Chrome session。`chromeProfileDir` 为空时，扩展会连接到已在运行的浏览器，而不是启动新的浏览器。
+
+`web_search` 和 `web_fetch` 每次调用都会打开自己的标签页，并在提取完成后关闭。标签页从不复用，因此并行调用不会互相覆盖导航。
 
 ### `/browser` 命令
 
@@ -73,7 +75,7 @@ Pi 会连接已授权的 Chromium 浏览器，打开页面、读取结果，并�
 | 键 | 类型 | 默认值 | 说明 |
 |-----|------|---------|------|
 | `chromePort` | number | 9333 | Chrome `--remote-debugging-port` 端口号。 |
-| `chromeProfileDir` | string | "" | Chrome 用户数据目录（留空使用默认 profile）。 |
+| `chromeProfileDir` | string | "" | Chrome 用户数据目录（留空 = 自动探测运行中的浏览器）。 |
 | `scrollDynamicDefault` | boolean | true | 自动滚动页面以触发懒加载。 |
 | `browserTimeoutMs` | number | 60000 | `browser_execute` 脚本的默认超时（毫秒）。 |
 | `browserLaunchBrowser` | boolean | true | 未运行时自动启动 Chrome。 |
@@ -145,6 +147,7 @@ Web-search 工具解决的是“帮 Pi 找资料、总结网页”。`pi-browser
 
 - `BU_CDP_WS` / `BU_CDP_URL`：默认浏览器 WebSocket endpoint，供 `session.connect()` 使用。
 - `BCODE_SCREENSHOT_DIR`：可选；把截图同时 dump 到本地目录。
+- `BROWSER_CONFIG_PATH`：覆盖配置文件路径（测试使用临时文件，不会改动真实配置）。
 
 ### 一次性加载扩展
 
@@ -161,7 +164,7 @@ npm run typecheck
 npm test
 ```
 
-当前测试覆盖包括：session 复用/隔离、workspace import、console streaming、timeout、screenshot 收集、CDP target 过滤、active sessionId 路由、Pi image content 转换、web search 和 fetch 逻辑、Google 同意弹窗处理、动态滚动、Pi extension adapter 集成、`/browser` 命令、配置加载/验证和 Chrome HTTP API 辅助函数。
+当前测试覆盖包括：session 复用/隔离、workspace import、console streaming、timeout、screenshot 收集、CDP target 过滤、active sessionId 路由、Pi image content 转换、web search 和 fetch 逻辑、Google 同意弹窗处理、动态滚动、Pi extension adapter 集成、`/browser` 命令、配置加载/验证和 Chrome HTTP API 辅助函数。测试使用临时配置文件（`BROWSER_CONFIG_PATH`），不会修改 `extensions/browser-config.json`。
 
 ## 致谢
 

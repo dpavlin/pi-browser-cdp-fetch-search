@@ -15,7 +15,7 @@ A CDP-powered browser execution extension for Pi. It adds a BrowserCode-style `b
 
 The motivation is simple: `pi-coding-agent` is excellent for code work, but it does not provide built-in web search or browser access. This project gives Pi a small, explicit bridge to a user-authorized browser, so an agent can work with live web pages when the task requires it.
 
-This is not a standalone browser testing framework and does not host a daemon. It is a Pi extension that reuses a persistent CDP session inside the Pi process.
+This is not a standalone browser testing framework and does not host a daemon. It is a Pi extension: `browser_execute` reuses a persistent CDP session inside the Pi process, while `web_search` and `web_fetch` open a short-lived session and tab per call.
 
 中文文档: [README.zh-CN.md](./README.zh-CN.md)
 
@@ -30,7 +30,9 @@ Search Google using a visible Chrome browser via CDP. Extracts up to 20 visible 
 ### `web_fetch`
 Fetch and extract page content from any URL using a visible Chrome browser. Dynamically scrolls to trigger lazy loading, then extracts structured markdown from semantic HTML elements (headings, paragraphs, lists, code blocks, blockquotes). Truncates content at 900KB.
 
-All three tools share the same Chrome profile for session continuity and can use `profileDir` to reuse an existing Chrome session.
+All three tools share the same Chrome profile for session continuity and can use `profileDir` to reuse an existing Chrome session. When `chromeProfileDir` is empty, the extension attaches to the already-running browser instead of launching a new one.
+
+`web_search` and `web_fetch` open their own tab per call and close it after extraction. Tabs are never reused, so parallel calls cannot overwrite each other's navigation.
 
 ### `/browser` command
 
@@ -49,7 +51,7 @@ Configuration values (all settable via `/browser set`):
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `chromePort` | number | 9333 | Chrome `--remote-debugging-port` number. |
-| `chromeProfileDir` | string | "" | Chrome user-data dir (leave empty for default profile). |
+| `chromeProfileDir` | string | "" | Chrome user-data dir (empty = auto-detect running browser). |
 | `scrollDynamicDefault` | boolean | true | Auto-scroll pages to trigger lazy loading. |
 | `browserTimeoutMs` | number | 60000 | Default timeout for `browser_execute` snippets (Ms). |
 | `browserLaunchBrowser` | boolean | true | Auto-launch Chrome if not running. |
@@ -139,7 +141,9 @@ The extension will:
 2. Launch Chrome with `--remote-debugging-port=0 --user-data-dir=<profileDir> --no-first-run --no-default-browser-check`
 3. Wait for Chrome to write `DevToolsActivePort` and connect
 
-If the directory already has a Chrome instance running with remote debugging, it reuses that instance.
+If the directory already has a Chrome instance running with remote debugging, it reuses that instance. A stale `DevToolsActivePort` whose port is unreachable is removed as soon as the probe fails, so later sessions skip it.
+
+A Chrome launched by the extension is left running when the CDP session closes, so cookies, consent and bot-protection state survive across tool calls.
 
 To customize the Chrome executable path, set `BROWSER_PATH` or `CHROME_BIN` environment variable.
 
@@ -168,7 +172,7 @@ Config lives next to the extension file: `extensions/browser-config.json`. It is
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `chromePort` | number | 9333 | Chrome `--remote-debugging-port` number. |
-| `chromeProfileDir` | string | "" | Chrome user-data dir (leave empty for default profile). |
+| `chromeProfileDir` | string | "" | Chrome user-data dir (empty = auto-detect running browser). |
 | `scrollDynamicDefault` | boolean | true | Auto-scroll pages to trigger lazy loading. |
 | `browserTimeoutMs` | number | 60000 | Default timeout for `browser_execute` snippets (Ms). |
 | `browserLaunchBrowser` | boolean | true | Auto-launch Chrome if not running. |
@@ -179,6 +183,7 @@ Config lives next to the extension file: `extensions/browser-config.json`. It is
 
 - `BU_CDP_WS` / `BU_CDP_URL`: default browser WebSocket endpoint used by `session.connect()`.
 - `BCODE_SCREENSHOT_DIR`: optional directory where screenshots are also dumped locally.
+- `BROWSER_CONFIG_PATH`: override the config file location (tests use a temp file so they never touch the real config).
 
 ### One-off extension load
 
@@ -195,7 +200,7 @@ npm run typecheck
 npm test
 ```
 
-Current tests cover session reuse/isolation, workspace imports, console streaming, timeout handling, screenshot collection, CDP target filtering, active `sessionId` routing, Pi image content conversion, web search and fetch logic, Google consent handling, dynamic scrolling, Pi extension adapter integration, and the `/browser` command with config loading, validation, and Chrome HTTP API helpers.
+Current tests cover session reuse/isolation, workspace imports, console streaming, timeout handling, screenshot collection, CDP target filtering, active `sessionId` routing, Pi image content conversion, web search and fetch logic, Google consent handling, dynamic scrolling, Pi extension adapter integration, and the `/browser` command with config loading, validation, and Chrome HTTP API helpers. Tests run against a temp config file (`BROWSER_CONFIG_PATH`) and never modify `extensions/browser-config.json`.
 
 ## Acknowledgements
 
