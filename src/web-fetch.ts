@@ -1,7 +1,7 @@
 /**
  * Web Fetch & Search: high-level browser tools that wrap the CDP session.
  *
- * Ported from ds4_web.c (ds4 checkout on aimax). Provides:
+ * Ported from ds4_web.c. Provides:
  * - web_search: searches Google via Chrome and extracts results as markdown
  * - web_fetch: visits a URL via Chrome and extracts page content as structured markdown
  *
