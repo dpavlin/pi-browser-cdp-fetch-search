@@ -231,4 +231,20 @@ describe("browser-config", () => {
 			expect(result.ok).toBe(false);
 		});
 	});
+
+	// --- resolveProfileDir ---
+
+	describe("resolveProfileDir", () => {
+		it("returns explicit profileDir unchanged", async () => {
+			vi.resetModules();
+			const { resolveProfileDir } = await import("../extensions/browser-config.js");
+			expect(resolveProfileDir("/tmp/x")).toBe("/tmp/x");
+		});
+
+		it("returns undefined when unset so connect() auto-detects the running browser", async () => {
+			vi.resetModules();
+			const { resolveProfileDir } = await import("../extensions/browser-config.js");
+			expect(resolveProfileDir()).toBeUndefined();
+		});
+	});
 });

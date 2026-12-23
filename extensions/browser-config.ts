@@ -1,6 +1,5 @@
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -75,7 +74,9 @@ export function resolveProfileDir(profileDir?: string): string | undefined {
   if (profileDir && profileDir.trim()) return profileDir;
   const configured = cfg.chromeProfileDir;
   if (typeof configured === "string" && configured.trim()) return configured;
-  return join(homedir(), ".ds4", "browser");
+  // Unset: return undefined so connect() auto-detects the already-running
+  // browser instead of launching a second Chrome with a different profile.
+  return undefined;
 }
 
 export function resolveLaunchBrowser(launchBrowser?: boolean): boolean | undefined {
