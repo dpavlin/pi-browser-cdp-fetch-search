@@ -1,6 +1,6 @@
 {
   "name": "pi-browser-cdp-fetch-search",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Minimal zero-API-key CDP bridge for Pi: browser_execute, web_search and web_fetch via your running Chrome",
   "type": "module",
   "license": "MIT",
@@ -26,8 +26,7 @@
       "./extensions/browser-config.ts",
       "./extensions/browser-execute.ts",
       "./extensions/browser-execute-web.ts"
-    ],
-    "image": "https://raw.githubusercontent.com/dpavlin/pi-browser-cdp-fetch-search/main/logo.png"
+    ]
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
