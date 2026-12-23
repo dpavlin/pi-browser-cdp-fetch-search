@@ -1,11 +1,12 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { existsSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-// Path to the actual config file (in the extension directory).
-const EXT_DIR = dirname(fileURLToPath(import.meta.url));
-const configPath = join(EXT_DIR, "..", "extensions", "browser-config.json");
+// Tests use a temp config file so they never touch the real user config.
+const configDir = mkdtempSync(join(tmpdir(), "pi-browser-config-"));
+const configPath = join(configDir, "browser-config.json");
+process.env.BROWSER_CONFIG_PATH = configPath;
 
 function cleanupConfig(): void {
 	try {
@@ -32,6 +33,15 @@ describe("browser-config", () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
 		cleanupConfig();
+	});
+
+	// Remove the temp config dir when the suite finishes.
+	process.on("exit", () => {
+		try {
+			rmSync(configDir, { recursive: true, force: true });
+		} catch {
+			// ignore
+		}
 	});
 
 	// --- Config loading ---

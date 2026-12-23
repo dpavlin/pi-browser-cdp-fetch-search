@@ -6,8 +6,10 @@ import { fileURLToPath } from "node:url";
 
 // Config lives next to the extension file: ./extensions/browser-config.json
 // Auto-created on first load with inline defaults; travels with the extension.
+// BROWSER_CONFIG_PATH overrides the location (used by tests so they never
+// touch the real user config).
 const EXT_DIR = dirname(fileURLToPath(import.meta.url));
-const CONFIG_PATH = join(EXT_DIR, "browser-config.json");
+const CONFIG_PATH = process.env.BROWSER_CONFIG_PATH ?? join(EXT_DIR, "browser-config.json");
 
 const CONFIG_VERSION = 1;
 

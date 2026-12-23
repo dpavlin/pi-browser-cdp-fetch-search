@@ -5,5 +5,5 @@
   "maxMetadataLength": 30000,
   "scrollDynamicDefault": true,
   "browserLaunchBrowser": true,
-  "chromeProfileDir": ""
+  "chromeProfileDir": "/home/dpavlin/.ds4/google-profile"
 }
