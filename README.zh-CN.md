@@ -1,13 +1,13 @@
 <div align="center">
-  <h1>pi-browser-cdp-extension</h1>
+  <h1>pi-browser-cdp-fetch-search</h1>
   <p>让 Pi agent 操控真实浏览器的 CDP 执行扩展。</p>
   <p>
-    <a href="https://www.npmjs.com/package/pi-browser-cdp-extension"><img alt="npm version" src="https://img.shields.io/npm/v/pi-browser-cdp-extension.svg"></a>
+    <a href="https://www.npmjs.com/package/pi-browser-cdp-fetch-search"><img alt="npm version" src="https://img.shields.io/npm/v/pi-browser-cdp-fetch-search.svg"></a>
     <a href="./package.json"><img alt="Pi package" src="https://img.shields.io/badge/Pi-package-6f42c1.svg"></a>
     <a href="./package.json"><img alt="Node.js" src="https://img.shields.io/badge/node-%3E%3D20.6.0-339933.svg"></a>
     <a href="#validation"><img alt="CI" src="https://img.shields.io/badge/CI-typecheck%20%2B%20tests-brightgreen.svg"></a>
     <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-    <a href="https://github.com/citrolabs/pi-browser-cdp-extension"><img alt="GitHub stars" src="https://img.shields.io/github/stars/citrolabs/pi-browser-cdp-extension.svg?style=social"></a>
+    <a href="https://github.com/dpavlin/pi-browser-cdp-fetch-search"><img alt="GitHub stars" src="https://img.shields.io/github/stars/dpavlin/pi-browser-cdp-fetch-search.svg?style=social"></a>
   </p>
 </div>
 
@@ -19,12 +19,31 @@
 
 English: [README.md](./README.md)
 
+## Fork 说明
+
+本仓库是 `citrolabs/pi-browser-cdp-extension` 的硬分叉（上游 v1.1.0，commit `0975e75`，2026-05-13）。上游 GitHub 仓库已不存在（404），上游 npm 包 `pi-browser-cdp-extension` 已废弃，因此本分叉以 `pi-browser-cdp-fetch-search` 为名在 [dpavlin/pi-browser-cdp-fetch-search](https://github.com/dpavlin/pi-browser-cdp-fetch-search) 独立维护。
+
+请通过 npm、git 或本地路径安装本分叉。**不要**使用 `npm:pi-browser-cdp-extension` —— npm 上的这个名字仍然指向已废弃的上游包，而不是本分叉。
+
+本分叉在上游基础上新增：
+
+- `web_search` 和 `web_fetch` 工具（可见 Chrome、Google 同意弹窗处理、动态滚动、markdown 提取）。
+- 配置系统（`extensions/browser-config.ts`、`/browser` 命令、运行时自动创建且被 gitignore 的 `extensions/browser-config.json`）。
+- Chrome 发现：`/proc` socket 扫描、固定端口探测、`DevToolsActivePort` 及陈旧文件清理。
+- Chrome 自动启动，并在 CDP session 关闭后保持运行。
+- Session 生命周期修复：幂等 connect、重试、page-level 回退、shutdown 清理、timer 清理。
+- 错误隔离，snippet 失败不会导致 Pi agent 崩溃。
+- web 工具的实时 `renderCall` 流式输出和进度更新。
+- 测试从 27 个增加到 85 个；测试使用临时配置文件，不会改动真实配置。
+
 ## 快速开始
 
 ### 1. 安装扩展
 
 ```bash
-pi install git:github.com/citrolabs/pi-browser-cdp-extension
+pi install npm:pi-browser-cdp-fetch-search
+# 或从 git 安装：
+pi install git:github.com/dpavlin/pi-browser-cdp-fetch-search
 ```
 
 本地开发时也可以：
@@ -95,9 +114,9 @@ Pi 会连接已授权的 Chromium 浏览器，打开页面、读取结果，并�
 
 ## 为什么不只用 web search？
 
-Web-search 工具解决的是“帮 Pi 找资料、总结网页”。`pi-browser-cdp-extension` 解决的是“让 Pi 直接操控一个真实 Chromium 浏览器”，所以它能处理搜索/抓取工具很难表达成纯文本的任务。
+Web-search 工具解决的是“帮 Pi 找资料、总结网页”。`pi-browser-cdp-fetch-search` 解决的是“让 Pi 直接操控一个真实 Chromium 浏览器”，所以它能处理搜索/抓取工具很难表达成纯文本的任务。
 
-| 能力 | `pi-web-access` / `@ollama/pi-web-search` | `pi-browser-cdp-extension` |
+| 能力 | `pi-web-access` / `@ollama/pi-web-search` | `pi-browser-cdp-fetch-search` |
 | --- | --- | --- |
 | 搜索公开网页 | 很适合 | 不是主要目标 |
 | 抓取并总结静态页面 | 很适合 | 可以做，但通常没必要 |
@@ -176,4 +195,4 @@ npm test
 
 ## Star History
 
-[![Star History Chart](https://api.star-history.com/svg?repos=citrolabs/pi-browser-cdp-extension&type=Date)](https://star-history.com/#citrolabs/pi-browser-cdp-extension&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=dpavlin/pi-browser-cdp-fetch-search&type=Date)](https://star-history.com/#dpavlin/pi-browser-cdp-fetch-search&Date)
