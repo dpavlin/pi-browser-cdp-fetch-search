@@ -1,0 +1,17 @@
+pi-browser-cdp-fetch-search
+===========================
+
+This repository is a hard fork of citrolabs/pi-browser-cdp-extension
+(upstream v1.1.0, commit 0975e75, 2026-05-13).
+
+The upstream GitHub repository is no longer available (404) and the
+upstream npm package `pi-browser-cdp-extension` is deprecated
+("Package no longer supported"). Upstream has had no commits since
+2026-05-13.
+
+Original work: Copyright (c) 2026 CitroLabs, MIT License (see LICENSE).
+Fork modifications: Copyright (c) 2026 Dobrica Pavlinusic, MIT License.
+
+Fork maintainer: Dobrica Pavlinusic <dpavlin@rot13.org>
+Fork repository: https://github.com/dpavlin/pi-browser-cdp-fetch-search
+Fork npm package: pi-browser-cdp-fetch-search

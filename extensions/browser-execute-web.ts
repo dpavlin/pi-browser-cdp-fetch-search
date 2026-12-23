@@ -27,7 +27,7 @@ const WebSearchParams = Type.Object({
 
 const WebFetchParams = Type.Object({
   url: Type.String({
-    description: "The full URL to fetch and extract. Examples: 'https://example.com', 'https://github.com/citrolabs/pi-browser-cdp-extension'.",
+    description: "The full URL to fetch and extract. Examples: 'https://example.com', 'https://github.com/dpavlin/pi-browser-cdp-fetch-search'.",
   }),
   profileDir: Type.Optional(
     Type.String({
