@@ -14,7 +14,7 @@ const CONFIG_VERSION = 1;
 
 export const DESCRIPTIONS: Record<string, string> = {
   chromePort: "Chrome --remote-debugging-port number.",
-  chromeProfileDir: "Chrome user-data dir (leave empty for default profile).",
+  chromeProfileDir: "Chrome user-data dir (empty = auto-detect running browser).",
   scrollDynamicDefault: "Auto-scroll pages to trigger lazy loading.",
   browserTimeoutMs: "Default timeout for browser_execute snippets (Ms).",
   browserLaunchBrowser: "Auto-launch Chrome if not running.",
