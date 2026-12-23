@@ -31,3 +31,6 @@ pnpm-debug.log*
 tmp/
 *.tmp
 PULL_REQUEST.md
+
+# Local runtime config (auto-created on first load)
+extensions/browser-config.json
