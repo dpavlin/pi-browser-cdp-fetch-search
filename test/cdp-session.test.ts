@@ -188,6 +188,39 @@ describe("CDP session helpers", () => {
     openWsSpy.mockRestore();
   });
 
+  it("close() detaches a launched Chrome instead of killing it", async () => {
+    const profileDir = await tmp("pi-browser-detach-");
+    const session = new Session();
+    const { spawn } = await import("node:child_process");
+    const kill = vi.fn();
+    const unref = vi.fn();
+    const streamUnref = vi.fn();
+    const mockChild: any = {
+      on: vi.fn(),
+      kill,
+      unref,
+      stdout: { on: vi.fn(), unref: streamUnref },
+      stderr: { on: vi.fn(), unref: streamUnref },
+    };
+    vi.mocked(spawn).mockImplementation(() => {
+      setTimeout(() => {
+        void writeFile(path.join(profileDir, "DevToolsActivePort"), "9222\n/devtools/browser/abc\n", "utf8");
+      }, 50);
+      return mockChild;
+    });
+    const openWsSpy = vi.spyOn(session as any, "openWs").mockResolvedValue(undefined);
+
+    await session.connect({ profileDir, launchBrowser: true, timeoutMs: 1000 });
+    session.close();
+
+    expect(kill).not.toHaveBeenCalled();
+    expect(unref).toHaveBeenCalled();
+    expect(streamUnref).toHaveBeenCalled();
+
+    vi.mocked(spawn).mockReset();
+    openWsSpy.mockRestore();
+  });
+
   it("findRunningBrowsersLinux returns running Chrome instances on Linux", async () => {
     if (process.platform !== "linux") return;
     const running = await findRunningBrowsersLinux();

@@ -262,8 +262,16 @@ export class Session implements Transport {
   close(): void {
     this.closeWs();
     if (this.chromeProcess) {
-      this.chromeProcess.kill();
+      // Leave the browser running: detach instead of killing it so cookies,
+      // consent and bot-protection state survive across tool calls.
+      const child = this.chromeProcess;
       this.chromeProcess = undefined;
+      const unrefStream = (stream: unknown): void => {
+        (stream as { unref?: () => void } | null)?.unref?.();
+      };
+      unrefStream(child.stdout);
+      unrefStream(child.stderr);
+      child.unref();
     }
   }
 
